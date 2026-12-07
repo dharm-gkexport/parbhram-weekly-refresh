@@ -1,0 +1,13 @@
+{
+ "run_id": "2026-12-07T1242",
+ "started_at": "2026-12-07T12:42:10+00:00",
+ "finished_at": "2026-12-07T12:48:09+00:00",
+ "compared_with": "2026-12-07T1742",
+ "compared_with_date": "2026-12-07",
+ "sites_ok": 17,
+ "sites_blocked": 0,
+ "sites_failed": 0,
+ "products": 52954,
+ "changes": 27259,
+ "note": "Palmonas: not a Shopify product list (the research read its collection and product pages); not refreshed"
+}
