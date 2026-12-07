@@ -26,7 +26,7 @@ run_id,brand,url,kind,status,pages,products,capped,blocked,note
 2026-12-07T1242,Ornate Jewels,https://ornatejewels.com/products.json,products,ok,10,2273,0,,
 2026-12-07T1242,Taraash,https://taraash.com/products.json,products,ok,16,3938,0,,
 2026-12-07T1242,Shyle,https://www.shyle.in/products.json,products,ok,15,3691,0,,
-2026-12-07T1242,Zavya,https://zavya.co/products.json,products,ok,20,4836,0,,
+2026-12-07T1242,Zavya,https://zavya.co/products.json,products,wrong market,20,4836,0,,prices +30% on MRPs on almost every product: the international price list shown to a server abroad; not counted
 2026-12-07T1242,Sangeeta Boochra,https://sangeetaboochra.com/products.json,products,ok,24,5939,0,,
 2026-12-07T1242,GIVA,https://www.giva.co/products.json,products,ok,25,6077,0,,
-2026-12-07T1242,The Amethyst Store,https://theamethyststore.com/products.json,products,ok,71,17579,0,,
+2026-12-07T1242,The Amethyst Store,https://theamethyststore.com/products.json,products,wrong market,71,17579,0,,prices +15% on almost every product: the international price list shown to a server abroad; not counted

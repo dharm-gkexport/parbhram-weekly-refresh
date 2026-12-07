@@ -24,11 +24,16 @@ _glock = threading.Lock()
 TAG = "step3 cross-check"   # the job name written in blocked.log
 
 
-def configure(cache_dir=None, tag=None, ua=None, ua_token=None, block_log=None):
+COOKIE = None   # e.g. Shopify's own country choice, so a server abroad sees the Indian price list
+
+
+def configure(cache_dir=None, tag=None, ua=None, ua_token=None, block_log=None, cookie=None):
     """Point the fetcher at another cache folder (the refresh uses a fresh one per run, so it always
     reads the live sites, robots.txt included), another job name for blocked.log, and, for the
     unattended weekly job in the cloud, its own honest user agent (robots.txt is then read for that name)."""
-    global CACHE, TAG, UA, UA_TOKEN, BLOCK_LOG
+    global CACHE, TAG, UA, UA_TOKEN, BLOCK_LOG, COOKIE
+    if cookie:
+        COOKIE = cookie
     if cache_dir is not None:
         CACHE = Path(cache_dir)
         _robots.clear()
@@ -59,7 +64,10 @@ def log_block(url, reason):
 
 
 def _raw_get(url, timeout=40):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip, deflate", "Accept": "*/*", "Accept-Language": "en-IN,en;q=0.9"})
+    hdr = {"User-Agent": UA, "Accept-Encoding": "gzip, deflate", "Accept": "*/*", "Accept-Language": "en-IN,en;q=0.9"}
+    if COOKIE:
+        hdr["Cookie"] = COOKIE
+    req = urllib.request.Request(url, headers=hdr)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             status, data, headers, final = r.status, r.read(), r.headers, r.geturl()

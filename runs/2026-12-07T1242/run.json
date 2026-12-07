@@ -4,10 +4,10 @@
  "finished_at": "2026-12-07T12:48:09+00:00",
  "compared_with": "2026-12-07T1742",
  "compared_with_date": "2026-12-07",
- "sites_ok": 17,
+ "sites_ok": 15,
  "sites_blocked": 0,
  "sites_failed": 0,
  "products": 52954,
- "changes": 27259,
- "note": "Palmonas: not a Shopify product list (the research read its collection and product pages); not refreshed"
+ "changes": 9,
+ "note": "Palmonas: not a Shopify product list (the research read its collection and product pages); not refreshed; The Amethyst Store and Zavya: international price list (server abroad), not counted"
 }

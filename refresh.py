@@ -241,6 +241,28 @@ def baseline_from_run(ref, run_id, brands):
 
 # ---------------------------------------------------------------- changes
 
+def market_shift(rows, old):
+    """If most of a store's products changed price by the same ratio, we were shown another country's
+    price list (Shopify Markets), not a real repricing. Returns a note, or None."""
+    if not old:
+        return None
+    ratios = []
+    for r in rows:
+        o = old.get(r[2])
+        if o and o.get("price") and r[7]:
+            ratios.append(r[7] / float(o["price"]))
+    if len(ratios) < 20:
+        return None
+    moved = [x for x in ratios if abs(x - 1) >= 0.02]
+    if len(moved) < 0.6 * len(ratios):
+        return None
+    mid = statistics.median(moved)
+    same = sum(1 for x in moved if abs(x - mid) <= 0.01 * mid)
+    if same >= 0.8 * len(moved):
+        return (f"{len(moved):,} of {len(ratios):,} prices moved by the same {100 * (mid - 1):+.0f}%: most likely another country's "
+                f"price list (or a store-wide repricing); not counted, check the store's site")
+    return None
+
 def diff_products(run_id, against, against_date, brand, rows, prev, prev_capped, live_capped, live_ok):
     out = []
     now_by = {r[2]: r for r in rows}
@@ -410,7 +432,9 @@ def main():
         with sqlite3.connect(REF_DB) as old:
             for t in ("refresh_runs", "refresh_sites", "snap_products", "snap_bestsellers", "refresh_changes"):
                 old.execute(f"delete from {t} where run_id=?", (run_id,))
-    F.configure(cache_dir=cache, tag="refresh")
+    # Shopify stores price by the visitor's country; a server abroad (the weekly cloud job) would get the
+    # international list (+15-30% at some stores). These are the stores' own country-selector settings.
+    F.configure(cache_dir=cache, tag="refresh", cookie="localization=IN; cart_currency=INR")
     started = now()
     print(f"Refresh {run_id}", flush=True)
 
@@ -448,6 +472,17 @@ def main():
 
     ref.executemany(f"insert or replace into snap_products values ({','.join('?' * 20)})", [r for rows in prods.values() for r in rows])
     ref.executemany(f"insert or replace into snap_bestsellers values ({','.join('?' * 8)})", [r for rows in bests.values() for r in rows])
+    ref.executemany(f"insert into refresh_sites values ({','.join('?' * 10)})", sites)
+
+    # a whole store moving by one percentage at once is the wrong country's price list, not a repricing:
+    # count no changes for it and keep its last good list for next time
+    for i, s in enumerate(sites):
+        if s[3] == "products" and s[4] == "ok":
+            why = market_shift(prods.get(s[1], []), prev.get(s[1]))
+            if why:
+                sites[i] = s[:4] + ("wrong market",) + s[5:9] + (why,)
+                print(f"  {s[1]}: {why}; no changes counted", flush=True)
+    ref.execute("delete from refresh_sites where run_id=?", (run_id,))
     ref.executemany(f"insert into refresh_sites values ({','.join('?' * 10)})", sites)
 
     changes = []
