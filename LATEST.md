@@ -1,23 +1,20 @@
-# Refresh 2026-12-07T1242
+# Refresh 2026-12-07T1257
 
-> **Corrected 7 Dec 2026:** this first cloud run ran from a server in the US, and The Amethyst Store (+15%) and Zavya (+30% on MRPs) showed their international price list. Their rows are not counted. From the next run the job asks for Indian prices, and a store whose prices all move by one percentage at once is set aside the same way.
+Run 2026-12-07T12:57:02+00:00 to 2026-12-07T13:03:01+00:00. Compared with: **each brand's last good run (2026-12-07T1242, 2026-12-07T1742)** (2026-12-07).
 
-Run 2026-12-07T12:42:10+00:00 to 2026-12-07T12:48:09+00:00. Compared with: **2026-12-07T1742** (2026-12-07).
-
-- Product lists fetched: 15 sites OK, 0 blocked, 0 failed; 52,954 products now.
-- Changes found: 9.
+- Product lists fetched: 17 sites OK, 0 blocked, 0 failed; 52,958 products now.
+- Changes found: 10.
 
 Not refreshed:
 
-- Palmonas: not a Shopify product list; not refreshed
+- Palmonas: not a Shopify product list (the research read its collection and product pages); not refreshed
 
 ## Changes by type
 
 | Change | All brands | 925 peer products | In ₹1,000-4,999 (925 peer) |
 |---|---:|---:|---:|
-| back in stock | 3 | 0 | 0 |
-| newly seen | 3 | 3 | 2 |
-| removed | 3 | 3 | 2 |
+| new launch | 8 | 8 | 0 |
+| sold out | 2 | 2 | 1 |
 
 'New launch' = not in the previous list and created after it (the creation date, because some stores republish old products daily). 'Newly seen' = not in the previous list but older (for The Amethyst Store mostly the products past the 10,000 rows the research kept). 'Nudged (<2%)' = small moves, usually gold and lab-diamond pieces following the metal rate.
 
@@ -25,23 +22,23 @@ Not refreshed:
 
 | Brand | Products now | Before | New launches | Removed | Price down | Price up | Best-seller changes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| GIVA | 6,077 | – | 0 | 3 | 0 | 0 | 0 |
-| House of Diana | 235 | – | 0 | 0 | 0 | 0 | 0 |
-| Kicky and Perky | 1,219 | – | 0 | 0 | 0 | 0 | 0 |
-| Mooneye | 1,135 | – | 0 | 0 | 0 | 0 | 0 |
-| Ornate Jewels | 2,273 | – | 0 | 0 | 0 | 0 | 0 |
-| Paksha | 1,542 | – | 0 | 0 | 0 | 0 | 0 |
-| Sangeeta Boochra | 5,939 | – | 0 | 0 | 0 | 0 | 0 |
-| Shyle | 3,691 | – | 0 | 0 | 0 | 0 | 0 |
-| Storkstone | 74 | – | 0 | 0 | 0 | 0 | 0 |
-| Taraash | 3,938 | – | 0 | 0 | 0 | 0 | 0 |
-| The Amethyst Store | 0 | – | 0 | 0 | 0 | 0 | 0 |
-| Touch925 | 2,006 | – | 0 | 0 | 0 | 0 | 0 |
-| Trisu | 744 | – | 0 | 0 | 0 | 0 | 0 |
-| Unniyarcha | 541 | – | 0 | 0 | 0 | 0 | 0 |
-| Zavya | 0 | – | 0 | 0 | 0 | 0 | 0 |
-| Zeraki | 927 | – | 0 | 0 | 0 | 0 | 0 |
-| thefinebox | 198 | – | 0 | 0 | 0 | 0 | 0 |
+| GIVA | 6,077 | 6,077 | 0 | 0 | 0 | 0 | 0 |
+| House of Diana | 235 | 235 | 0 | 0 | 0 | 0 | 0 |
+| Kicky and Perky | 1,219 | 1,219 | 0 | 0 | 0 | 0 | 0 |
+| Mooneye | 1,135 | 1,135 | 0 | 0 | 0 | 0 | 0 |
+| Ornate Jewels | 2,273 | 2,273 | 0 | 0 | 0 | 0 | 0 |
+| Paksha | 1,542 | 1,542 | 0 | 0 | 0 | 0 | 0 |
+| Sangeeta Boochra | 5,939 | 5,939 | 0 | 0 | 0 | 0 | 0 |
+| Shyle | 3,691 | 3,691 | 0 | 0 | 0 | 0 | 0 |
+| Storkstone | 74 | 74 | 0 | 0 | 0 | 0 | 0 |
+| Taraash | 3,938 | 3,938 | 0 | 0 | 0 | 0 | 0 |
+| The Amethyst Store | 17,581 | 17,573 | 8 | 0 | 0 | 0 | 0 |
+| Touch925 | 2,006 | 2,006 | 0 | 0 | 0 | 0 | 0 |
+| Trisu | 744 | 744 | 0 | 0 | 0 | 0 | 0 |
+| Unniyarcha | 541 | 541 | 0 | 0 | 0 | 0 | 0 |
+| Zavya | 4,836 | 4,836 | 0 | 0 | 0 | 0 | 0 |
+| Zeraki | 927 | 927 | 0 | 0 | 0 | 0 | 0 |
+| thefinebox | 198 | 198 | 0 | 0 | 0 | 0 | 0 |
 
 ## New 925 launches in ₹1,000-4,999 (0)
 
@@ -65,11 +62,11 @@ None.
 | Shyle | products | ok | 15 | 3,691 |  |
 | Storkstone | products | ok | 1 | 74 |  |
 | Taraash | products | ok | 16 | 3,938 |  |
-| The Amethyst Store | products | wrong market | 71 | 17,579 | prices +15% on almost every product: the international price list shown to a server abroad; not counted |
+| The Amethyst Store | products | ok | 71 | 17,583 |  |
 | Touch925 | products | ok | 9 | 2,006 |  |
 | Trisu | products | ok | 3 | 744 |  |
 | Unniyarcha | products | ok | 3 | 541 |  |
-| Zavya | products | wrong market | 20 | 4,836 | prices +30% on MRPs on almost every product: the international price list shown to a server abroad; not counted |
+| Zavya | products | ok | 20 | 4,836 |  |
 | Zeraki | products | ok | 4 | 927 |  |
 | thefinebox | products | ok | 1 | 198 |  |
 | GIVA | bestsellers | ok | 1 | 250 |  |
