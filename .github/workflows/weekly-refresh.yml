@@ -1,0 +1,35 @@
+name: Weekly competitor refresh
+
+on:
+  schedule:
+    - cron: "30 0 * * 1"     # Monday 00:30 UTC = Monday 6:00 AM India time (GitHub may start it a few minutes late)
+  workflow_dispatch: {}      # "Run workflow" button on the Actions tab, to run it now
+
+permissions:
+  contents: write            # to save the results back to this private repo
+
+concurrency:
+  group: weekly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh the competitors' product lists
+        run: python -I cloud_run.py
+
+      - name: Save the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runs state logs LATEST.md
+          git commit -m "Weekly refresh $(date -u +%Y-%m-%d)" || echo "Nothing new to save"
+          git push
