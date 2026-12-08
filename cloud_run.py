@@ -1,7 +1,7 @@
 """Weekly cloud run (GitHub Actions). Runs refresh.py against the seed, compares each brand with its
 last good run (kept in state/last_good.json.gz), and saves only the results:
 
-    runs/<run_id>/run.json, sites.csv, changes.csv.gz, report.md
+    runs/<run_id>/run.json, sites.csv, changes.csv.gz, silver.csv (IBJA silver rates), report.md
     state/last_good.json.gz      each brand's latest good product list (what next week compares with)
     LATEST.md                    the newest report
     logs/blocked.log             any site that refused us (never retried)
@@ -77,6 +77,8 @@ def main():
 
     write_csv(out / "sites.csv", "select * from refresh_sites where run_id=?")
     write_csv(out / "changes.csv.gz", "select * from refresh_changes where run_id=?", gz=True)
+    # IBJA silver rates read in this run (the throwaway database holds only these)
+    write_csv(out / "silver.csv", "select * from silver_rates where ? is not null")
     rep = (TMP / "reports" / f"refresh-{run_id}.md").read_text(encoding="utf-8")
     (out / "report.md").write_text(rep, encoding="utf-8")
     (ROOT / "LATEST.md").write_text(rep, encoding="utf-8")

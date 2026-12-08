@@ -20,9 +20,9 @@ Nothing in the dev pack is changed. Output:
 """
 import argparse, json, re, shutil, sqlite3, statistics, sys, threading, time
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 HUB = HERE.parent
@@ -39,6 +39,17 @@ MAX_PAGES = 80          # 80 x 250 = 20,000 products per store; The Amethyst Sto
 LENS = (1000, 4999)     # the research's price lens around our ₹1,499-4,499 range
 BAND_EDGES = [(0, 999, "<1000"), (1000, 1999, "1000-1999"), (2000, 2999, "2000-2999"), (3000, 4999, "3000-4999"), (5000, 9999, "5000-9999"), (10000, 10**9, "10000+")]
 NAMED_925 = re.compile(r"\b925\b|sterling|92\.5", re.I)
+
+# Palmonas left Shopify's storefront (no /products.json). Its own site loads every list from this public
+# address (no login; no robots.txt on it), 100 products a page. The lists carry no creation date and stop at
+# 5,000, so single products are looked up: new ones for their date, missing ones to prove they are gone.
+PAL_SITE = "https://palmonas.com"
+PAL_API = "https://app-backend.palmonas.tech/api/v2"
+PAL_PAGE = 100
+PAL_MAX_PAGES = 60
+PAL_LIST_CAP = 5000       # the longest list the site returned on 8 Dec 2026
+PAL_DATE_CAP = 150        # single-product look-ups per run to date new products (newest first)
+PAL_PROOF_CAP = 150       # ... and to check products missing from every list
 
 SCHEMA = """
 create table if not exists refresh_runs (
@@ -59,6 +70,9 @@ create table if not exists refresh_changes (
   old_value text, new_value text, price_inr real, price_band text, in_lens int, is_925_peer int, is_reference int,
   product_url text, note text);
 create index if not exists ix_chg on refresh_changes(run_id, change, brand);
+create table if not exists silver_rates (
+  rate_date text, session text, silver_999_inr_per_kg real, silver_925_inr_per_g real,
+  source_url text, fetched_at text, primary key (rate_date, session));
 """
 
 
@@ -102,8 +116,14 @@ def sources(main, only=None):
         if only and brand not in only:
             continue
         js = sorted({u.split("?")[0] for u in (urls or "").split(",") if u.endswith("products.json")})
+        pal = sorted({u.split("/collections/")[1].split("?")[0].strip("/") for u in (urls or "").split(",")
+                      if u.startswith(PAL_SITE + "/collections/")})
         if js:
             shops[brand] = {"table": t, "url": js[0]}
+        elif pal:
+            # the research read these collection pages; the site's own list for /collections/all is "all-products"
+            shops[brand] = {"table": t, "url": PAL_SITE, "api": "palmonas",
+                            "lists": sorted({"all-products" if c == "all" else c for c in pal})}
         else:
             skipped[brand] = "not a Shopify product list (the research read its collection and product pages); not refreshed"
     # only real best-seller collections: the research topped short lists up from /collections/all
@@ -187,6 +207,141 @@ def fetch_bestsellers(brand, colls, depth, run_id, out, sites):
     out[brand] = rows
 
 
+# ---------------------------------------------------------------- Palmonas (its own site's lists)
+
+def _gid(v):
+    return str(v or "").rsplit("/", 1)[-1]
+
+
+def pal_list(handle):
+    """One Palmonas collection, all pages. Returns (products, pages, cut_short)."""
+    base = f"{PAL_API}/shopify/collections/{quote(handle)}/products?page_size={PAL_PAGE}"
+    url, prods, pages, more = base, [], [], False
+    for _ in range(PAL_MAX_PAGES):
+        res = F.get(url)
+        pages.append((url, res.get("status"), res.get("blocked")))
+        if res.get("status") != 200:
+            break
+        try:
+            d = json.loads(res["text"])["data"]
+        except Exception:
+            pages[-1] = (url, "not json", res.get("blocked"))
+            break
+        prods += d.get("products") or []
+        more = bool(d.get("has_next") and d.get("next_cursor"))
+        if not more:
+            break
+        url = base + "&cursor=" + quote(d["next_cursor"])
+    return prods, pages, more or len(prods) >= PAL_LIST_CAP
+
+
+def pal_as_shopify(p):
+    """A list card in the shape product_row() reads."""
+    return {"id": _gid(p.get("id")), "handle": p.get("handle"), "title": p.get("name"), "product_type": p.get("product_type"),
+            "tags": [x for x in (p.get("metal_type"), p.get("product_category")) if x], "body_html": "",
+            "variants": [{"price": v.get("price"), "compare_at_price": v.get("compareAtPrice"), "available": v.get("availableForSale")}
+                         for v in p.get("variants") or []]}
+
+
+def pal_detail(handle):
+    """('ok', product) / ('gone', None) on 404 / ('failed', note)."""
+    res = F.get(f"{PAL_API}/product/handle/{quote(handle)}")
+    if res.get("status") == 404:
+        return "gone", None
+    if res.get("status") != 200:
+        return "failed", res.get("blocked") or f"HTTP {res.get('status')}"
+    try:
+        d = json.loads(res["text"])["data"]
+        pr = d["product"]
+    except Exception:
+        return "failed", "not json"
+    amt = lambda x: (x or {}).get("amount") if isinstance(x, dict) else x
+    return "ok", {"id": _gid(pr.get("id")), "handle": pr.get("handle") or handle, "title": pr.get("title"),
+                  "product_type": pr.get("productType"), "tags": [x for x in (pr.get("product_category"),) if x], "body_html": "",
+                  "created_at": pr.get("createdAt") or "", "updated_at": pr.get("updatedAt") or "",
+                  "variants": [{"price": amt(v.get("price")), "compare_at_price": amt(v.get("compareAtPrice")), "available": v.get("availableForSale")}
+                               for v in d.get("variants") or []]}
+
+
+PAL_SKIP = {}   # brand -> handles missing from the lists that could not be checked this run (never called 'removed')
+
+
+def fetch_palmonas(brand, s, run_id, rules, out, sites, bests, old, against_date, depth, want_best):
+    t0 = time.time()
+    by_h, order_best, pages_all, notes, cut = {}, [], [], [], False
+    for h in s["lists"]:
+        prods, pages, short = pal_list(h)
+        pages_all += pages
+        if pages and pages[-1][1] == 404 and not prods:
+            notes.append(f"list '{h}' no longer exists")
+            continue
+        cut |= short
+        for p in prods:
+            if p.get("handle"):
+                by_h.setdefault(p["handle"], pal_as_shopify(p))
+        if h == "best-sellers":
+            order_best = [p for p in prods if p.get("handle")]
+    blocked = next((b for _, _, b in pages_all if b), None)
+    failed = [u for u, st, _ in pages_all if st not in (200, 404)]
+    lookups = 0
+
+    # products in the last list but in none of today's: gone only if their own page says so (the lists stop at 5,000)
+    old = old or {}
+    old_handles = {v["handle"] for v in old.values() if v.get("handle")}
+    missing = sorted(h for h in old_handles if h not in by_h)
+    skip, gone = set(), 0
+    for i, h in enumerate(missing):
+        if i >= PAL_PROOF_CAP or blocked:
+            skip.update(missing[i:])
+            break
+        st, p = pal_detail(h)
+        lookups += 1
+        if st == "ok":
+            by_h[h] = p          # still on sale, just not in the lists the site shows
+        elif st == "gone":
+            gone += 1
+        else:
+            skip.add(h)
+    PAL_SKIP[brand] = skip
+
+    # new to us: look up the newest first for the creation date (Shopify product numbers only go up)
+    new = sorted((h for h in by_h if h not in old_handles and not by_h[h].get("created_at")),
+                 key=lambda h: -int(by_h[h]["id"]) if str(by_h[h]["id"]).isdigit() else 0)
+    dated, last_old = 0, False
+    for h in new[:PAL_DATE_CAP if not blocked else 0]:
+        st, p = pal_detail(h)
+        lookups += 1
+        if st == "ok" and p.get("created_at"):
+            by_h[h]["created_at"] = p["created_at"]
+            dated += 1
+            last_old = p["created_at"][:10] < against_date
+            if last_old:
+                break        # this one is older than the last list, so every lower number is too
+    if new:
+        notes.append(f"{len(new):,} new to us: dated the newest {dated:,}" + (" (the rest are older, by product number)" if last_old or dated == len(new) else
+                                                                           f"; {len(new) - dated:,} left undated (more than {PAL_DATE_CAP} look-ups)"))
+    if missing:
+        notes.append(f"{len(missing):,} missing from every list: {gone:,} gone (404), {len(missing) - gone - len(skip):,} still on sale"
+                     + (f", {len(skip):,} not checked" if skip else ""))
+    if cut:
+        notes.append(f"a list stopped at {PAL_LIST_CAP:,}")
+    seen = set()
+    rows = [product_row(run_id, brand, PAL_SITE, p, rules, seen) for p in by_h.values()]
+    out[brand] = rows
+    ok = bool(rows) and not failed and not blocked
+    status = "ok" if ok else ("blocked" if blocked and not rows else "partial" if rows else "failed")
+    sites.append((run_id, brand, PAL_API + "/shopify/collections/<list>/products", "products", status,
+                  len(pages_all) + lookups, len(rows), 0, blocked, "; ".join(notes + ([f"{len(failed)} pages failed"] if failed else []))))
+    if want_best and order_best:
+        brows = []
+        for i, p in enumerate(order_best[: int(depth or 100)], 1):
+            pr = min((float(v["price"]) for v in p.get("variants") or [] if v.get("price") not in (None, "")), default=None)
+            brows.append((run_id, brand, PAL_SITE + "/collections/best-sellers", i, _gid(p.get("id")), p["handle"], p.get("name"), pr))
+        bests[brand] = brows
+        sites.append((run_id, brand, PAL_SITE + "/collections/best-sellers", "bestsellers", "ok", 0, len(brows), 0, None, "from the products' list pages"))
+    print(f"  {brand:20s} {len(rows):6,d} products, {len(pages_all)} list pages + {lookups} look-ups, {time.time() - t0:4.0f}s  {status}", flush=True)
+
+
 # ---------------------------------------------------------------- what to compare with
 
 def baseline_from_research(main, shops):
@@ -216,9 +371,10 @@ def baseline_from_research(main, shops):
 
 def last_run_for(ref, brand):
     """The latest finished run in which this brand's product list came back whole."""
+    # by start time, not by run name: the first cloud runs were named in UTC, laptop runs in India time
     r = ref.execute("""select s.run_id, substr(r.started_at,1,10) from refresh_sites s join refresh_runs r using (run_id)
                        where s.brand=? and s.kind='products' and s.status='ok' and r.finished_at is not null
-                       order by s.run_id desc limit 1""", (brand,)).fetchone()
+                       order by datetime(r.started_at) desc limit 1""", (brand,)).fetchone()
     return r
 
 
@@ -247,8 +403,9 @@ def market_shift(rows, old):
     if not old:
         return None
     ratios = []
+    by_handle = {v.get("handle"): v for v in old.values() if v.get("handle")}
     for r in rows:
-        o = old.get(r[2])
+        o = old.get(r[2]) or by_handle.get(r[3])
         if o and o.get("price") and r[7]:
             ratios.append(r[7] / float(o["price"]))
     if len(ratios) < 20:
@@ -304,8 +461,9 @@ def diff_products(run_id, against, against_date, brand, rows, prev, prev_capped,
             add("back in stock" if r[11] else "sold out", r, o["available"], r[11])
     if not live_capped:  # a capped list cannot prove a product is gone
         live_handles = {r[3] for r in rows}
+        unchecked = PAL_SKIP.get(brand, set())
         for pid, o in old.items():
-            if pid not in now_by and o.get("handle") not in live_handles:
+            if pid not in now_by and o.get("handle") not in live_handles and o.get("handle") not in unchecked:
                 out.append((run_id, against, brand, "removed", pid, o.get("handle"), o.get("title"), str(o.get("price")), None,
                             o.get("price"), band(o.get("price")), in_lens(o.get("price")), o.get("peer"), o.get("ref"), o.get("url"), "no longer in the store's product list"))
     return out
@@ -424,7 +582,8 @@ def main():
         F.configure(ua="Mozilla/5.0 (compatible; ParbhramResearchBot/1.0; weekly competitor price check, 1 request per 3-5 s)",
                     ua_token="ParbhramResearchBot")
 
-    run_id = a.from_cache or datetime.now().strftime("%Y-%m-%dT%H%M")
+    # India time, also on the cloud runner (UTC), so run names sort in the order the runs happened
+    run_id = a.from_cache or datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%dT%H%M")
     cache = RUNS / run_id / "cache"
     if a.from_cache:
         if not cache.exists():
@@ -462,11 +621,15 @@ def main():
     print(f"Comparing with {against}; {len(shops)} stores, {len(best) if not a.no_bestsellers else 0} best-seller lists", flush=True)
 
     prods, bests, sites = {}, {}, []
-    ths = [threading.Thread(target=fetch_shop, args=(b, s["url"], run_id, rules, prods, sites), daemon=True) for b, s in shops.items()]
+    ths = [threading.Thread(target=fetch_shop, args=(b, s["url"], run_id, rules, prods, sites), daemon=True)
+           for b, s in shops.items() if not s.get("api")]
+    ths += [threading.Thread(target=fetch_palmonas, args=(b, s, run_id, rules, prods, sites, bests, prev.get(b), date_by[b],
+                                                          depth.get(b), not a.no_bestsellers and b in best), daemon=True)
+            for b, s in shops.items() if s.get("api") == "palmonas"]
     if not a.no_bestsellers:
         # best-seller lists run in the same per-site queue, so a site still sees one request at a time
         ths += [threading.Thread(target=fetch_bestsellers, args=(b, colls, depth.get(b), run_id, bests, sites), daemon=True)
-                for b, colls in best.items() if b in shops]
+                for b, colls in best.items() if b in shops and not shops[b].get("api")]
     for t in ths: t.start()
     for t in ths: t.join()
 
@@ -493,6 +656,14 @@ def main():
         changes += diff_products(run_id, against_by[b], date_by[b], b, rows, prev, prev_capped, bool(s and s[7]), live_ok)
         changes += diff_bestsellers(run_id, against_by[b], b, bests.get(b, []), prev_bs, rows)
     ref.executemany(f"insert into refresh_changes values ({','.join('?' * 16)})", changes)
+
+    # the day's silver rate for the margins page (one request to IBJA); never stops the refresh
+    try:
+        import silver_rate
+        found, new_rates, why = silver_rate.update(ref)
+        print(f"Silver rate: {why}" if why else f"Silver rate: {found} IBJA rows, {new_rates} new", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"Silver rate: not updated ({e})", flush=True)
 
     kinds = Counter(s[4] for s in sites if s[3] == "products")
     ref.execute("insert or replace into refresh_runs values (?,?,?,?,?,?,?,?,?,?,?)",
