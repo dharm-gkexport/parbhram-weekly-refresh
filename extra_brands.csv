@@ -1,0 +1,3 @@
+brand,products_json,bestseller_collection,peer_pattern,exclude_pattern,is_reference,added,note,source_url
+Gargi,https://www.gargi.shop/products.json,https://www.gargi.shop/collections/best-sellers,silver|925|sterling,brass,0,2026-12-08,"Gargi by PNG; not in the research (meant for the second data pack). Its silver is 925 per the brand; brass pieces are not counted as silver",https://www.gargi.shop/robots.txt
+Silvostyle,https://silvostyle.in/products.json,,silver|925|sterling,brass,0,2026-12-08,"Silvostyle by PNG; not in the research (meant for the second data pack). All silver pieces are 925 per its FAQ. No best-seller list: its robots.txt bars sort-by pages and it has no best-seller collection",https://silvostyle.in/faq

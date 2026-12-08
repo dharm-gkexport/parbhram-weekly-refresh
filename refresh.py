@@ -99,11 +99,26 @@ def strip_html(s):
 
 # ---------------------------------------------------------------- what to fetch (from the research)
 
+def extra_brands():
+    """Stores the research did not read, added by us (hub/refresh/extra_brands.csv)."""
+    import csv
+    f = HERE / "extra_brands.csv"
+    if not f.exists():
+        return []
+    with open(f, encoding="utf-8", newline="") as fh:
+        return [r for r in csv.DictReader(fh) if (r.get("brand") or "").strip()]
+
+
 def brand_rules(main):
     """Per brand: is it a 925 peer, is it reference only (Palmonas, Zeraki)."""
     out = {}
     for b, peer, ref in main.execute("select brand, max(is_925_peer), max(is_reference) from products group by brand"):
         out[b] = {"peer": int(peer or 0), "ref": int(ref or 0)}
+    # our added brands: silver pieces count as 925 when the brand says all its silver is 925
+    for e in extra_brands():
+        out[e["brand"]] = {"peer": int(bool(e.get("peer_pattern"))), "ref": int(e.get("is_reference") or 0),
+                           "named": re.compile(e["peer_pattern"], re.I) if e.get("peer_pattern") else None,
+                           "exclude": re.compile(e["exclude_pattern"], re.I) if e.get("exclude_pattern") else None}
     return out
 
 
@@ -138,6 +153,12 @@ def sources(main, only=None):
                 best[brand].add(u)
     depth = dict(main.execute("select brand, max(brand_rank) from bestsellers_brandsites "
                               "where proxy_signal like 'bestseller collection%' group by brand").fetchall())
+    for e in extra_brands():   # added by us; the first run only takes a snapshot (nothing earlier to compare)
+        if only and e["brand"] not in only:
+            continue
+        shops[e["brand"]] = {"table": None, "url": e["products_json"], "extra": True}
+        if e.get("bestseller_collection"):
+            best[e["brand"]].add(e["bestseller_collection"].rstrip("/"))
     return shops, skipped, {b: sorted(v) for b, v in best.items()}, depth
 
 
@@ -159,9 +180,13 @@ def product_row(run_id, brand, base, p, rules, ids_seen):
     if isinstance(tags, str):
         tags = [t.strip() for t in tags.split(",")]
     blob = " ".join([p.get("title") or "", strip_html(p.get("body_html")), " ".join(tags), p.get("product_type") or ""])
-    named = int(bool(NAMED_925.search(blob)))
     r = rules.get(brand, {"peer": 0, "ref": 0})
     title = p.get("title") or ""
+    if r.get("named"):   # an added brand: its own rule, read from the title, type and tags (descriptions mention other metals)
+        short = " ".join([title, " ".join(tags), p.get("product_type") or ""])
+        named = int(bool(r["named"].search(short)) and not (r.get("exclude") and r["exclude"].search(short)))
+    else:
+        named = int(bool(NAMED_925.search(blob)))
     peer = int(r["peer"] and named and not (brand == "GIVA" and title.upper().startswith("IXIA")))
     host = urlsplit(base).netloc
     pid = str(p.get("id"))
@@ -348,6 +373,8 @@ def baseline_from_research(main, shops):
     """The research's catalogues (fetched 5 Dec 2026) as the 'previous snapshot'."""
     prev, prev_capped = {}, {}
     for brand, s in shops.items():
+        if not s.get("table"):   # an added brand: the research has no list for it
+            continue
         cols = [r[1] for r in main.execute(f'pragma table_info("{s["table"]}")')]
         get = lambda c: c if c in cols else "null"
         flags = {rid: (p, rf) for rid, p, rf in main.execute("select row_id, is_925_peer, is_reference from products where src_table=?", (s["table"],))}
@@ -612,6 +639,8 @@ def main():
         if lr:
             p, c, bsx, _ = baseline_from_run(ref, lr[0], [b])
             prev[b], prev_capped[b], prev_bs[b], against_by[b], date_by[b] = p[b], c[b], bsx.get(b, {}), lr[0], lr[1]
+        elif shops[b].get("extra"):   # added by us: nothing earlier to compare with, this run is its first list
+            prev[b], prev_capped[b], prev_bs[b], against_by[b], date_by[b] = None, False, {}, "first read (added brand)", r_date
         else:
             prev[b], prev_capped[b], prev_bs[b], against_by[b], date_by[b] = r_prev.get(b), r_cap.get(b), r_bs.get(b, {}), "research 5 Dec 2026", r_date
         BEFORE[b] = len(prev[b]) if prev[b] is not None else "–"
