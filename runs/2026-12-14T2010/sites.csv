@@ -1,0 +1,37 @@
+run_id,brand,url,kind,status,pages,products,capped,blocked,note
+2026-12-14T2010,Storkstone,https://storkstone.com/products.json,products,ok,1,74,0,,
+2026-12-14T2010,thefinebox,https://thefinebox.in/products.json,products,ok,1,198,0,,
+2026-12-14T2010,House of Diana,https://houseofdiana.in/products.json,products,ok,1,235,0,,
+2026-12-14T2010,Kicky and Perky,https://kickyandperky.com/collections/silver-best-sellers,bestsellers,ok,1,92,0,,
+2026-12-14T2010,Gargi,https://www.gargi.shop/collections/best-sellers,bestsellers,ok,1,112,0,,
+2026-12-14T2010,Paksha,https://paksha.in/collections/bestsellers,bestsellers,ok,1,213,0,,
+2026-12-14T2010,Ornate Jewels,https://ornatejewels.com/collections/best-seller,bestsellers,ok,1,75,0,,
+2026-12-14T2010,Sangeeta Boochra,https://sangeetaboochra.com/collections/best-sellers,bestsellers,ok,1,93,0,,
+2026-12-14T2010,House of Diana,https://houseofdiana.in/collections/bestsellers,bestsellers,ok,1,31,0,,
+2026-12-14T2010,Trisu,https://trisu.in/collections/best-sellers,bestsellers,ok,1,78,0,,
+2026-12-14T2010,Zeraki,https://zerakijewels.com/collections/best-seller,bestsellers,ok,1,8,0,,
+2026-12-14T2010,thefinebox,https://thefinebox.in/collections/best-sellers,bestsellers,ok,1,33,0,,
+2026-12-14T2010,The Amethyst Store,https://theamethyststore.com/collections/best-sellers,bestsellers,ok,1,99,0,,
+2026-12-14T2010,Zavya,https://zavya.co/collections/bestseller-all-products,bestsellers,ok,1,250,0,,
+2026-12-14T2010,Shyle,https://www.shyle.in/collections/best-sellers,bestsellers,ok,1,43,0,,
+2026-12-14T2010,Unniyarcha,https://unniyarcha.com/collections/bestsellers-2,bestsellers,ok,1,43,0,,
+2026-12-14T2010,Touch925,https://touch925.com/collections/bestsellers,bestsellers,ok,1,250,0,,
+2026-12-14T2010,Mooneye,https://mooneye.in/products.json,products,ok,5,1137,0,,
+2026-12-14T2010,Unniyarcha,https://unniyarcha.com/products.json,products,ok,3,545,0,,
+2026-12-14T2010,Trisu,https://trisu.in/products.json,products,ok,4,753,0,,
+2026-12-14T2010,Kicky and Perky,https://kickyandperky.com/products.json,products,ok,5,1219,0,,
+2026-12-14T2010,Gargi,https://www.gargi.shop/products.json,products,ok,5,1108,0,,
+2026-12-14T2010,Zeraki,https://zerakijewels.com/products.json,products,ok,5,1171,0,,
+2026-12-14T2010,Silvostyle,https://silvostyle.in/products.json,products,ok,7,1642,0,,
+2026-12-14T2010,Paksha,https://paksha.in/products.json,products,wrong market,7,1543,0,,"1,530 of 1,535 prices moved by the same -16%: most likely another country's price list (or a store-wide repricing); not counted, check the store's site"
+2026-12-14T2010,Touch925,https://touch925.com/products.json,products,ok,9,2006,0,,
+2026-12-14T2010,GIVA,https://www.giva.co/products.json,products,failed,1,0,0,,last page HTTP 404
+2026-12-14T2010,Ornate Jewels,https://ornatejewels.com/products.json,products,ok,10,2304,0,,
+2026-12-14T2010,Shyle,https://www.shyle.in/products.json,products,ok,15,3692,0,,
+2026-12-14T2010,Taraash,https://taraash.com/products.json,products,ok,16,3938,0,,
+2026-12-14T2010,GIVA,https://www.giva.co/collections/bestsellers,bestsellers,failed,1,0,0,,HTTP 404
+2026-12-14T2010,Zavya,https://zavya.co/products.json,products,ok,20,4835,0,,
+2026-12-14T2010,Sangeeta Boochra,https://sangeetaboochra.com/products.json,products,ok,24,5940,0,,
+2026-12-14T2010,The Amethyst Store,https://theamethyststore.com/products.json,products,ok,72,17871,0,,
+2026-12-14T2010,Palmonas,https://app-backend.palmonas.tech/api/v2/shopify/collections/<list>/products,products,ok,267,5269,0,,"340 new to us: dated the newest 1 (the rest are older, by product number); 483 missing from every list: 0 gone (404), 150 still on sale, 333 not checked; a list stopped at 5,000"
+2026-12-14T2010,Palmonas,https://palmonas.com/collections/best-sellers,bestsellers,ok,0,100,0,,from the products' list pages

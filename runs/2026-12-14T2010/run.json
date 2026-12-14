@@ -1,0 +1,13 @@
+{
+ "run_id": "2026-12-14T2010",
+ "started_at": "2026-12-14T14:40:44+00:00",
+ "finished_at": "2026-12-14T15:08:05+00:00",
+ "compared_with": "each brand's last good run (2026-12-07T1257, 2026-12-08T1152, 2026-12-08T1417)",
+ "compared_with_date": "2026-12-07",
+ "sites_ok": 18,
+ "sites_blocked": 0,
+ "sites_failed": 1,
+ "products": 55480,
+ "changes": 5472,
+ "note": ""
+}
