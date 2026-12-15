@@ -22,7 +22,7 @@ import argparse, json, re, shutil, sqlite3, statistics, sys, threading, time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 HERE = Path(__file__).resolve().parent
 HUB = HERE.parent
@@ -122,6 +122,27 @@ def brand_rules(main):
     return out
 
 
+def moved_sites():
+    """Stores that moved to a new address since the research (hub/refresh/moved_sites.csv): old host -> new host.
+    The research files keep the old address (they are never edited); only the fetch goes to the new one."""
+    import csv
+    f = HERE / "moved_sites.csv"
+    if not f.exists():
+        return {}
+    with open(f, encoding="utf-8", newline="") as fh:
+        return {r["old_host"].strip().lower(): r["new_host"].strip().lower()
+                for r in csv.DictReader(fh) if (r.get("old_host") or "").strip() and (r.get("new_host") or "").strip()}
+
+
+def moved(url, hosts):
+    """The same URL on the store's new host, if the store moved."""
+    if not hosts or not url:
+        return url
+    p = urlsplit(url)
+    new = hosts.get(p.netloc.lower())
+    return urlunsplit(p._replace(netloc=new)) if new else url
+
+
 def sources(main, only=None):
     """Shopify product lists and best-seller collections the research used, by brand."""
     shops, skipped = {}, {}
@@ -159,6 +180,11 @@ def sources(main, only=None):
         shops[e["brand"]] = {"table": None, "url": e["products_json"], "extra": True}
         if e.get("bestseller_collection"):
             best[e["brand"]].add(e["bestseller_collection"].rstrip("/"))
+    hosts = moved_sites()   # e.g. GIVA: www.giva.co -> web.giva.co (Dec 2026)
+    for s in shops.values():
+        if s.get("api") != "palmonas":
+            s["url"] = moved(s["url"], hosts)
+    best = {b: {moved(u, hosts) for u in v} for b, v in best.items()}
     return shops, skipped, {b: sorted(v) for b, v in best.items()}, depth
 
 

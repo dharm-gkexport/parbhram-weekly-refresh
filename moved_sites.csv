@@ -1,0 +1,2 @@
+old_host,new_host,brand,checked,note
+www.giva.co,web.giva.co,GIVA,2026-12-15,"www.giva.co redirects to web.giva.co; old products.json 404 in run 2026-12-14T2010; same Shopify store (product 10394517995682 has the same id); robots.txt allows products.json and /collections/bestsellers"
